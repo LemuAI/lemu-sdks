@@ -1,11 +1,12 @@
 import { context, submitContext } from "./context";
+import { motion } from "./motion";
 import { visitor } from "./state";
 import type { Bundle, Dict, Env } from "./types";
 import { d, esc, getJSON, postJSON, safe, w } from "./util";
 
 /*
  * Landing pages: the server renders static HTML; this wires up the live
- * parts (forms, countdowns, offers, product rows). Pages published by SDK
+ * parts (forms, countdowns, offers, product rows, motion). Pages published by SDK
  * embed are drawn into the brand's own page here too, in a shadow root so
  * their styles stay inside.
  */
@@ -17,6 +18,7 @@ export function hydratePage(root: Root, env: Env, bundle: Bundle | null, pageId?
   root.querySelectorAll("lemu-countdown").forEach((el) => countdown(el as HTMLElement));
   root.querySelectorAll("lemu-offer").forEach((el) => offer(el as HTMLElement, env));
   root.querySelectorAll("lemu-products").forEach((el) => products(el as HTMLElement, env));
+  safe(() => motion(root));
 }
 
 function form(el: HTMLFormElement, env: Env, bundle: Bundle | null, pageId?: number): void {
