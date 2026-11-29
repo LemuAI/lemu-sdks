@@ -1,6 +1,6 @@
 {
   "name": "@lemuai/push",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Lemu web push: the page helper (push.js, loaded by lemu.js on demand) and the service worker (lemu-sw.js).",
   "license": "MIT",

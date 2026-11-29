@@ -3,6 +3,17 @@
 All notable changes to the Lemu JavaScript SDKs. The three packages are
 released together with the same version, tagged `js-v<version>`.
 
+## 1.2.0
+
+### @lemuai/analytics
+
+- Web push in `dist/lemu.js`: `lemu("push.subscribe")` (call it from a click), `lemu("push.status")` and `lemu("push.unsubscribe")`. They load `push.js` from the API, which registers Lemu's service worker (`lemu-sw.js`, from the new private `@lemuai/push` package) with a narrow scope so it never replaces the site's own worker. When the site has push switched on, `push.js` loads with the page so the browser prompt appears straight from the click.
+- Browser context includes Meta's `_fbp` and `_fbc` cookies (`context.fbp`, `context.fbc`) when the site also runs Meta's pixel, so events Lemu sends on to Meta's Conversions API match the same browser.
+
+### @lemuai/react-native
+
+- Push notifications: `lemu.setPushToken(token)`, `lemu.trackPushOpened(data, action)` and `isLemuPush(data)` for Firebase Cloud Messaging.
+
 ## 1.1.0
 
 ### @lemuai/analytics
@@ -17,11 +28,6 @@ released together with the same version, tagged `js-v<version>`.
 ## 1.0.0
 
 First release on npm.
-
-### Push notifications
-
-- `lemu.js`: `lemu("push.subscribe")` (call it from a click), `lemu("push.status")` and `lemu("push.unsubscribe")`. They load `push.js` from the API, which registers Lemu's service worker (`lemu-sw.js`, from the new private `@lemuai/push` package) with a narrow scope so it never replaces the site's own worker. When the site has push switched on, `push.js` loads with the page so the browser prompt appears straight from the click.
-- `@lemuai/react-native`: `lemu.setPushToken(token)`, `lemu.trackPushOpened(data, action)` and `isLemuPush(data)` for Firebase Cloud Messaging.
 
 ### @lemuai/analytics
 
