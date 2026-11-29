@@ -42,6 +42,13 @@ export type {
 /** Kept in step with package.json. */
 export const VERSION = "1.0.0";
 
+const PUSH_TOKEN_KEY = "_lemu_push_token";
+
+/** Whether a notification's data came from Lemu. */
+export function isLemuPush(data: Record<string, unknown> | null | undefined): boolean {
+  return !!data && String(data.lemu) === "1";
+}
+
 const VERSION_KEY = "_lemu_app_version";
 const BUILD_KEY = "_lemu_app_build";
 
@@ -291,6 +298,94 @@ export class LemuReactNative extends LemuClient<ReactNativeOptions> {
     this.when(() => {
       this.optedOutNow = false;
     });
+  }
+
+  // ── Push notifications (plans/push-notifications.md in the Lemu repo) ──
+
+  /**
+   * Pass the Firebase Cloud Messaging token (`messaging().getToken()` and
+   * `onTokenRefresh`) so Lemu can send this device push notifications. Pass
+   * null when the user turns notifications off. Nothing is sent without
+   * consent or after `optOut()`.
+   */
+  setPushToken(token: string | null | undefined): void {
+    this.when(() => {
+      if (this.optedOutNow || !this.consented || !this.writeKey) return;
+      const storage = this.a.storage;
+      const clean = String(token || "").trim();
+      void Promise.resolve(storage.get(PUSH_TOKEN_KEY))
+        .then((previous) => {
+          if (!clean) {
+            if (!previous) return undefined;
+            void storage.remove(PUSH_TOKEN_KEY);
+            return this.registerPush(previous, false);
+          }
+          void storage.set(PUSH_TOKEN_KEY, clean);
+          return this.registerPush(clean, true);
+        })
+        .catch(() => undefined);
+    });
+  }
+
+  /**
+   * Call when the user taps a notification Lemu sent (data `lemu` = "1"),
+   * with its data and the button's action id. Reports the tap and returns
+   * the link to open, or null for other notifications.
+   */
+  trackPushOpened(data: Record<string, unknown> | null | undefined, action?: string | null): string | null {
+    let link: string | null = null;
+    this.safe(() => {
+      if (!isLemuPush(data)) return;
+      const d = data as Record<string, unknown>;
+      const mid = parseInt(String(d.mid || ""), 10);
+      const sig = d.sig ? String(d.sig) : "";
+      if (!mid || !sig) return;
+      const host = d.api ? String(d.api) : this.host;
+      if (!this.optedOutNow) {
+        const body: Record<string, unknown> = { mid, sig, event: "clicked" };
+        if (action) body.action = action;
+        void this.postJson(host, "/api/v1/pixel/push/event", body);
+      }
+      link = d.url ? String(d.url) : null;
+      if (action && d.actions) {
+        try {
+          const list = typeof d.actions === "string" ? JSON.parse(d.actions) : d.actions;
+          const match = Array.isArray(list) ? list.find((a: { action?: string }) => a && a.action === action) : null;
+          if (match && typeof match.url === "string") link = match.url;
+        } catch (e) {
+          /* a malformed list: the notification's own link */
+        }
+      }
+    });
+    return link;
+  }
+
+  private registerPush(token: string, enabled: boolean): Promise<void> {
+    const body: Record<string, unknown> = {
+      writeKey: this.writeKey,
+      anonymousId: this.anonymousId(),
+      platform: Platform.OS === "ios" ? "ios" : "android",
+      token,
+      enabled,
+    };
+    const userId = this.userId();
+    if (userId) body.userId = userId;
+    if (this.base.app && this.base.app.namespace) body.app = this.base.app.namespace;
+    if (this.base.os) body.os = [this.base.os.name, this.base.os.version].filter(Boolean).join(" ");
+    if (this.base.device && this.base.device.model) body.device = { model: this.base.device.model };
+    return this.postJson(this.host, "/api/v1/pixel/push/app/register", body);
+  }
+
+  private postJson(host: string, path: string, body: Record<string, unknown>): Promise<void> {
+    const url = host.replace(/\/+$/, "") + path;
+    this.log("POST", url);
+    try {
+      return fetch(url, { method: "POST", headers: { ...this.headers }, body: JSON.stringify(body) })
+        .then(() => undefined)
+        .catch(() => undefined);
+    } catch (e) {
+      return Promise.resolve();
+    }
   }
 
   shutdown(): void {

@@ -7,6 +7,7 @@ Releases are tagged `android-v<version>`.
 
 - Campaign context keeps `lmclid`, the click id Lemu adds to message links, so a visit from a WhatsApp, SMS or email link is tied to the person it was sent to.
 
+- Push notifications: `Lemu.setPushToken(token)` saves the Firebase Cloud Messaging token with Lemu (null removes it), `Lemu.trackPushOpened(data, action)` reports a tap and returns the link to open, `Lemu.isLemuPush(data)`. The engine is `LemuPush` in `lemu-core`.
 - In-app messages: experiences built in Lemu for apps (popup, slide-in, toast, bar) render with native
   views, using the same screen rules, triggers (screen, delay, event, manual), audience, frequency,
   A/B variants and holdout as the website. Forms submit to Lemu, show the offer code, and support

@@ -23,6 +23,21 @@ function urlParam(name: string): string | null {
   return m ? decodeURIComponent(m[1]) : null;
 }
 
+/** Web push for this visitor: "subscribed" (push.js saved a subscription),
+ * "denied" (blocked in the browser), "unsupported", or "default" (can ask). */
+export function pushStatus(): string {
+  const nav = w.navigator || {};
+  if (!("Notification" in w) || !("serviceWorker" in nav)) return "unsupported";
+  let flag: string | null = null;
+  try {
+    flag = w.localStorage.getItem("_lemu_push");
+  } catch (e) {
+    flag = null;
+  }
+  if (flag) return "subscribed";
+  return w.Notification.permission === "denied" ? "denied" : "default";
+}
+
 export function browserCondition(c: Condition, ctx: Context, userId: string | null): boolean {
   const s = visitor();
   const p = ctx.product || {};
@@ -59,6 +74,8 @@ export function browserCondition(c: Condition, ctx: Context, userId: string | nu
       return compare(urlParam(String(c.name || c.param || "")), c.op, c.value);
     case "identified":
       return compare(!!userId, c.op, c.value === undefined ? true : c.value);
+    case "push_status":
+      return compare(pushStatus(), c.op || "eq", c.value);
     default:
       return true;
   }

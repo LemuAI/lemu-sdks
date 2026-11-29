@@ -174,6 +174,25 @@ const stop = lemu.experiences.on("submitted", (e) => console.log(e.experience, e
 - Links open with `Linking.openURL`; pass `openUrl` to handle them yourself. "Copy" uses `@react-native-clipboard/clipboard` when it is installed; pass `copyToClipboard` to use another clipboard.
 - Turn it all off with `lemu.init("YOUR_WRITE_KEY", { inAppMessages: false })`. Nothing is fetched then.
 
+## Push notifications
+
+Lemu sends app push through your Firebase project (Push → Setup in Lemu). With `@react-native-firebase/messaging`:
+
+```ts
+import messaging from "@react-native-firebase/messaging";
+import { isLemuPush, lemu } from "@lemuai/react-native";
+
+lemu.setPushToken(await messaging().getToken());
+messaging().onTokenRefresh((token) => lemu.setPushToken(token));
+messaging().onNotificationOpenedApp((message) => {
+  if (!isLemuPush(message.data)) return;
+  const link = lemu.trackPushOpened(message.data);
+  if (link) Linking.openURL(link);
+});
+```
+
+Pass `null` to `setPushToken` when the user turns notifications off. Nothing is sent before consent or after `optOut()`.
+
 ## Consent and opt-out
 
 ```tsx

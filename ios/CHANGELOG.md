@@ -9,6 +9,7 @@ The first release on CocoaPods and Swift Package Manager; it includes everything
 
 - Campaign context keeps `lmclid`, the click id Lemu adds to message links, so a visit from a WhatsApp, SMS or email link is tied to the person it was sent to.
 
+- Push notifications: `Lemu.setPushToken(_:)` saves the Firebase Cloud Messaging token with Lemu (nil removes it), `Lemu.trackPushOpened(_:action:)` reports a tap and returns the link to open, `Lemu.isLemuPush(_:)`.
 - In-app messages: experiences built in Lemu for apps (popup, slide-in, toast, bar) show as
   native UIKit views. Screen rules match `Lemu.screen` names; triggers on screen, after a delay,
   on a tracked event or from code. Frequency, holdout and sticky A/B variants follow the same

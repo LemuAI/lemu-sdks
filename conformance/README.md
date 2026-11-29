@@ -26,3 +26,5 @@ Each SDK keeps its implementation of these scenarios in its own test directory a
 | C18 | `sentAt` is set at send time, `timestamp` at call time | `sentAt >= timestamp` for every message |
 | C19 | more than 50 messages queued | requests of at most 50 messages |
 | C20 | event name constants | every name in `../spec/events.json` (`meta_events` and `lifecycle_events`) is exposed, spelled exactly |
+| C21 | push (apps): `setPushToken("t")`, then `setPushToken(null)` | `POST /api/v1/pixel/push/app/register` with `token: "t"`, `enabled: true`, then the same token with `enabled: false`; nothing with consent pending or after `optOut()` |
+| C22 | push tap (apps): `trackPushOpened({lemu: "1", mid: "42", sig, url, actions}, "b0")` | `POST {api}/api/v1/pixel/push/event` with `mid: 42`, `event: "clicked"`, `action: "b0"`; returns the button's `url` (the notification's `url` without an action), and null for data without `lemu` |

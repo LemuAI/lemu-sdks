@@ -265,7 +265,7 @@ export class View {
         const action = b.action || "submit";
         const kind = b.variant || (action === "close" ? "secondary" : "primary");
         const type = action === "submit" || action === "call_me" ? "submit" : "button";
-        return `<button type="${type}" class="lx-btn lx-btn-${esc(kind)}" data-action="${esc(action)}" data-url="${esc(b.url || "")}" data-phone="${esc(b.phone || "")}" data-message="${esc(b.message || "")}" data-target="${esc(b.target || "")}">${esc(t(b.text || "Continue"))}</button>`;
+        return `<button type="${type}" class="lx-btn lx-btn-${esc(kind)}" data-action="${esc(action)}" data-url="${esc(b.url || "")}" data-phone="${esc(b.phone || "")}" data-message="${esc(b.message || "")}" data-target="${esc(b.target || "")}" data-done="${esc(b.done_text || "")}">${esc(t(b.text || "Continue"))}</button>`;
       }
       case "close":
         return `<button type="button" class="lx-dismiss" data-lx="close">${esc(b.text || "No thanks")}</button>`;
@@ -591,6 +591,20 @@ export class View {
       w.open(`https://wa.me/${phone}${msg ? "?text=" + encodeURIComponent(msg) : ""}`, "_blank", "noopener");
     } else if (action === "show_experience") {
       this.hooks.show(el.getAttribute("data-target") || "");
+    } else if (action === "push_permission") {
+      // Asks inside this click (browsers only allow it then); push.js does
+      // the rest (plans/push-notifications.md).
+      this.track("onsite_clicked", { target: "push_permission" });
+      const ask = w.lemu ? w.lemu("push.subscribe") : null;
+      el.setAttribute("disabled", "true");
+      Promise.resolve(ask).then((result: Dict) => {
+        const status = (result && result.status) || "error";
+        if (status === "subscribed") {
+          el.textContent = el.getAttribute("data-done") || "You're subscribed";
+          setTimeout(() => this.close(true), 1200);
+        } else if (status === "denied" || status === "unsupported" || status === "off") this.close(true);
+        else el.removeAttribute("disabled");
+      });
     }
   }
 

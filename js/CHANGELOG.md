@@ -18,6 +18,11 @@ released together with the same version, tagged `js-v<version>`.
 
 First release on npm.
 
+### Push notifications
+
+- `lemu.js`: `lemu("push.subscribe")` (call it from a click), `lemu("push.status")` and `lemu("push.unsubscribe")`. They load `push.js` from the API, which registers Lemu's service worker (`lemu-sw.js`, from the new private `@lemuai/push` package) with a narrow scope so it never replaces the site's own worker. When the site has push switched on, `push.js` loads with the page so the browser prompt appears straight from the click.
+- `@lemuai/react-native`: `lemu.setPushToken(token)`, `lemu.trackPushOpened(data, action)` and `isLemuPush(data)` for Firebase Cloud Messaging.
+
 ### @lemuai/analytics
 
 - Platform-agnostic core (`@lemuai/analytics/core`) speaking Lemu tracking protocol v1: batching (at most 50 messages per request), retry with backoff (1 s doubling to 5 minutes, plus or minus 20% jitter), 413 splitting, consent, opt-out, `reset()`, user id carried on every message, typed `purchase()`, and pluggable storage, transport, context and lifecycle adapters.

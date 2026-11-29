@@ -105,3 +105,26 @@ Backoff: 1 s, 2 s, 4 s ... doubling, capped at 5 minutes between attempts, with 
 - **Event name constants** for every event in `events.json`.
 - **Debug mode** (`debug: true`): log every call, every request and its response.
 - **Never throw** into the host app. A bad argument is logged in debug mode and ignored.
+
+## Push notifications
+
+Push is sent by Lemu through Firebase Cloud Messaging (apps) or the Web Push protocol (browsers). SDKs only register the device and report taps. Both endpoints take JSON (`text/plain` from browsers) and answer quickly; failures are logged in debug mode and never retried.
+
+`POST /api/v1/pixel/push/app/register` (apps), after consent and never after `optOut()`:
+
+| Field | |
+|---|---|
+| `writeKey` | the app source's write key |
+| `anonymousId`, `userId` | as on messages |
+| `platform` | `ios` or `android` |
+| `token` | the FCM registration token |
+| `enabled` | `false` removes the token (the user turned notifications off) |
+| `app` | the app id (`context.app.namespace`); must be one of the source's allowed app ids |
+| `os`, `device.model` | for the contact's device list |
+
+SDKs keep the last token and send it with `enabled: false` when given a null or empty token.
+
+Notifications Lemu sends carry these data keys (all strings on FCM): `lemu` = `"1"`, `mid` (message id), `sig`, `api` (the host to report to), `title`, `body`, `url`, `image`, `icon`, `actions` (JSON list of `{action, title, url}`). On a tap, SDKs call:
+
+`POST {api}/api/v1/pixel/push/event` with `{"mid": <int>, "sig": "...", "event": "clicked", "action": "b0"}` (`action` only for a button), and return the link to open: the button's `url`, else `url`. Browsers report `"event": "shown"` too, from Lemu's service worker.
+

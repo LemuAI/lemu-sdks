@@ -551,6 +551,119 @@ class LemuCore {
     }
   }
 
+  // ---------------------------------------------------------- push
+
+  static const String _pushTokenKey = 'pushToken';
+
+  /// Saves the app's Firebase Cloud Messaging token with Lemu (or, with null
+  /// or an empty token, removes the one saved before). [platform] is `ios`
+  /// or `android`. Nothing is sent while consent is pending or refused, or
+  /// after [optOut]. See plans/push-notifications.md in the Lemu repo.
+  Future<void> setPushToken(String? token, {required String platform}) {
+    final clean = (token ?? '').trim();
+    return _run('setPushToken', () async {
+      if (_optedOut || !_consent || _writeKey.isEmpty) {
+        _log('setPushToken ignored: no consent or opted out');
+        return;
+      }
+      if (clean.isEmpty) {
+        final previous = await _read(_pushTokenKey);
+        if (previous == null) return;
+        await _remove(_pushTokenKey);
+        await _registerPush(previous, platform, enabled: false);
+        return;
+      }
+      await _write(_pushTokenKey, clean);
+      await _registerPush(clean, platform, enabled: true);
+    });
+  }
+
+  Future<void> _registerPush(String token, String platform,
+      {required bool enabled}) async {
+    final app = _baseContext['app'];
+    final os = _baseContext['os'];
+    final device = _baseContext['device'];
+    final body = <String, Object?>{
+      'writeKey': _writeKey,
+      'anonymousId': _anonymousId,
+      if (_userId != null) 'userId': _userId,
+      'platform': platform,
+      'token': token,
+      'enabled': enabled,
+      if (app is Map && app['namespace'] is String) 'app': app['namespace'],
+      if (os is Map)
+        'os': [os['name'], os['version']].whereType<String>().join(' '),
+      if (device is Map && device['model'] is String)
+        'device': {'model': device['model']},
+    };
+    await _postJson(_options.apiHost, '/api/v1/pixel/push/app/register', body);
+  }
+
+  /// For a notification Lemu sent (data key `lemu` = "1"): reports the tap
+  /// and returns the link to open (a button's link when [action] is one), or
+  /// null for other notifications.
+  String? trackPushOpened(Map<String, Object?> data, {String? action}) {
+    if (data['lemu']?.toString() != '1') return null;
+    final mid = int.tryParse(data['mid']?.toString() ?? '');
+    final sig = data['sig']?.toString();
+    if (mid == null || sig == null) return null;
+    final api = data['api']?.toString();
+    final host = (api == null || api.isEmpty) ? _options.apiHost : api;
+    _run('trackPushOpened', () async {
+      if (_optedOut) return;
+      await _postJson(host, '/api/v1/pixel/push/event', {
+        'mid': mid,
+        'sig': sig,
+        'event': 'clicked',
+        if (action != null && action.isNotEmpty) 'action': action,
+      });
+    });
+    if (action != null && action.isNotEmpty) {
+      final raw = data['actions'];
+      try {
+        final actions = raw is String ? jsonDecode(raw) : raw;
+        if (actions is List) {
+          for (final a in actions) {
+            if (a is Map && a['action'] == action && a['url'] is String) {
+              return a['url'] as String;
+            }
+          }
+        }
+      } catch (_) {
+        // a malformed list: open the notification's own link
+      }
+    }
+    return data['url']?.toString();
+  }
+
+  /// Whether a notification's data came from Lemu.
+  static bool isLemuPush(Map<String, Object?>? data) =>
+      data?['lemu']?.toString() == '1';
+
+  Future<void> _postJson(
+      String host, String path, Map<String, Object?> body) async {
+    var base = host.trim();
+    while (base.endsWith('/')) {
+      base = base.substring(0, base.length - 1);
+    }
+    final url = Uri.parse('$base$path');
+    try {
+      final response = await _client
+          .post(url,
+              headers: {
+                'Content-Type': 'application/json; charset=utf-8',
+                if (!_isWeb && userAgent != null) 'User-Agent': userAgent!,
+              },
+              body: jsonEncode(body))
+          .timeout(_requestTimeout);
+      if (response.statusCode >= 300) {
+        _log('push request to $path answered ${response.statusCode}');
+      }
+    } catch (e) {
+      _log('push request to $path failed: $e');
+    }
+  }
+
   Future<void> _run(String what, FutureOr<void> Function() op) {
     final next = _chain.then((_) async {
       if (_closed) return;

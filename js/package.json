@@ -1,16 +1,17 @@
 {
   "name": "lemu-js-sdks",
   "private": true,
-  "description": "Lemu JavaScript SDKs: @lemuai/analytics, @lemuai/react, @lemuai/react-native, and the onsite.js renderer",
+  "description": "Lemu JavaScript SDKs: @lemuai/analytics, @lemuai/react, @lemuai/react-native, the onsite.js renderer and web push (push.js, lemu-sw.js)",
   "license": "MIT",
   "workspaces": [
     "packages/analytics",
     "packages/react",
     "packages/react-native",
-    "packages/onsite"
+    "packages/onsite",
+    "packages/push"
   ],
   "scripts": {
-    "build": "npm run build -w @lemuai/analytics && npm run build -w @lemuai/react && npm run build -w @lemuai/react-native && npm run build -w @lemuai/onsite",
+    "build": "npm run build -w @lemuai/analytics && npm run build -w @lemuai/react && npm run build -w @lemuai/react-native && npm run build -w @lemuai/onsite && npm run build -w @lemuai/push",
     "test": "npm test --workspaces",
     "lint": "npm run lint --workspaces",
     "size": "npm run size -w @lemuai/analytics"
