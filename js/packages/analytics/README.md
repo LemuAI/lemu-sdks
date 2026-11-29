@@ -121,6 +121,18 @@ Until consent, nothing is sent and nothing is written to cookies or localStorage
 
 `lemu.optOut()` stops all tracking and clears the queue. It is remembered in a cookie and localStorage. `lemu.optIn()` undoes it.
 
+## Push notifications
+
+Switch push on and set up the website in Lemu (Push → Setup), then ask from a click:
+
+```js
+document.querySelector("#notify").addEventListener("click", async () => {
+  const { status } = await lemu("push.subscribe"); // subscribed, denied, dismissed, unsupported, off
+});
+```
+
+`lemu("push.status")` says whether this browser is subscribed, and `lemu("push.unsubscribe")` turns it off. Browsers only show the permission prompt from a click, so call `push.subscribe` inside one; a popup or bar built in Lemu with the "Ask for notifications" button does this for you. iPhones and iPads get web notifications only from sites added to the home screen.
+
 ## Single-page apps
 
 `lemu.init(key, { trackPageChanges: true })` sends `page()` on `history.pushState` and back/forward navigation. In React, use `usePageTracking` from `@lemuai/react` instead.

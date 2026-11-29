@@ -21,6 +21,11 @@
     {"name": "Donate", "label": "Donate", "params": []},
     {"name": "FindLocation", "label": "Find location", "params": []}
   ],
+  "order_events": [
+    {"name": "OrderStatusChanged", "label": "Order status changed", "params": ["order_id", "from_status", "to_status", "status", "fulfilment"]},
+    {"name": "OrderCancelled", "label": "Order cancelled", "params": ["order_id", "status", "cancel_reason"]},
+    {"name": "OrderRefunded", "label": "Order refunded", "params": ["order_id", "refund_amount", "refunded_value"]}
+  ],
   "params": {
     "value": "number, major units (1499.5 = Rs 1,499.50). AddToCart: value of what was added. InitiateCheckout: checkout total. Purchase: order total.",
     "currency": "string, ISO 4217 (INR)",

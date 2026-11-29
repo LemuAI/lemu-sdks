@@ -73,6 +73,8 @@ final class LemuClient {
     private let clock: LemuClock
     private let transport: LemuTransport
     private let store: KeyValueStore
+    /// Push token registration and open reports (plans/push-notifications.md).
+    private let pushHTTP: ExperienceHTTP
     private let persistentQueue: PersistentQueue
     private let queueKey = DispatchSpecificKey<UInt8>()
 
@@ -110,6 +112,7 @@ final class LemuClient {
         clock = environment.clock
         transport = environment.transport
         store = environment.store
+        pushHTTP = environment.experienceHTTP
         logger = LemuLogger(enabled: config.debug)
         logger.sink = environment.logSink
         baseContext = LemuContextBuilder.base(app: environment.app, device: environment.device)
@@ -119,6 +122,93 @@ final class LemuClient {
         )
         queue.setSpecific(key: queueKey, value: 1)
         queue.async { [weak self] in self?.start() }
+    }
+
+    // MARK: - Push notifications
+
+    /// Saves the app's Firebase Cloud Messaging token with Lemu (or, with nil
+    /// or an empty token, removes the one saved before). Nothing is sent while
+    /// consent is pending or refused, or after `optOut()`.
+    func setPushToken(_ token: String?) {
+        queue.async { [weak self] in
+            guard let self = self else { return }
+            guard !self.optedOut, self.consentState == .granted else {
+                self.logger.debug("setPushToken ignored: no consent or opted out")
+                return
+            }
+            let clean = token?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if clean.isEmpty {
+                guard let previous = self.store.string(forKey: StoreKey.pushToken) else { return }
+                self.store.set(nil, forKey: StoreKey.pushToken)
+                self.postPushToken(previous, enabled: false)
+                return
+            }
+            self.store.set(clean, forKey: StoreKey.pushToken)
+            self.postPushToken(clean, enabled: true)
+        }
+    }
+
+    private func postPushToken(_ token: String, enabled: Bool) {
+        var body: [String: Any] = [
+            "writeKey": config.writeKey,
+            "anonymousId": anonymousIdValue,
+            "platform": "ios",
+            "token": token,
+            "enabled": enabled,
+        ]
+        if let userId = userId { body["userId"] = userId }
+        if let app = baseContext["app"]?.objectValue, let namespace = app["namespace"]?.stringValue {
+            body["app"] = namespace
+        }
+        if let os = baseContext["os"]?.objectValue {
+            body["os"] = "\(os["name"]?.stringValue ?? "iOS") \(os["version"]?.stringValue ?? "")"
+                .trimmingCharacters(in: .whitespaces)
+        }
+        if let device = baseContext["device"]?.objectValue, let model = device["model"]?.stringValue {
+            body["device"] = ["model": model]
+        }
+        postJSON(path: "/api/v1/pixel/push/app/register", host: config.apiHost, body: body)
+    }
+
+    /// For a notification Lemu sent (data key `lemu` = "1"): reports the tap
+    /// and returns the link to open (a button's link when `action` is one).
+    func trackPushOpened(_ data: [String: String], action: String?) -> URL? {
+        guard data["lemu"] == "1", let mid = data["mid"].flatMap({ Int($0) }), let sig = data["sig"] else {
+            return nil
+        }
+        var body: [String: Any] = ["mid": mid, "sig": sig, "event": "clicked"]
+        if let action = action, !action.isEmpty { body["action"] = action }
+        let host = data["api"].flatMap { $0.isEmpty ? nil : $0 } ?? config.apiHost
+        queue.async { [weak self] in
+            guard let self = self, !self.optedOut else { return }
+            self.postJSON(path: "/api/v1/pixel/push/event", host: host, body: body)
+        }
+        var link = data["url"]
+        if let action = action, let raw = data["actions"]?.data(using: .utf8),
+           let actions = (try? JSONSerialization.jsonObject(with: raw)) as? [[String: Any]],
+           let match = actions.first(where: { ($0["action"] as? String) == action }),
+           let url = match["url"] as? String {
+            link = url
+        }
+        return link.flatMap { URL(string: $0) }
+    }
+
+    private func postJSON(path: String, host: String, body: [String: Any]) {
+        var base = host
+        while base.hasSuffix("/") { base.removeLast() }
+        guard let url = URL(string: base + path), let data = try? JSONSerialization.data(withJSONObject: body) else {
+            return
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.httpBody = data
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(baseContext["userAgent"]?.stringValue ?? "lemu-ios/\(LemuVersion.current)", forHTTPHeaderField: "User-Agent")
+        request.timeoutInterval = 15
+        logger.debug("POST \(url.absoluteString)")
+        pushHTTP.send(request) { [weak self] status, _ in
+            if let status = status, status >= 300 { self?.logger.debug("push request answered \(status)") }
+        }
     }
 
     // MARK: - Start and stop

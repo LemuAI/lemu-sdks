@@ -3,6 +3,10 @@
 All notable changes to the Lemu Android SDK (`com.lemuai:analytics`) are listed here.
 Releases are tagged `android-v<version>`.
 
+## 1.2.0
+
+- Push notifications: `Lemu.setPushToken(token)` saves the Firebase Cloud Messaging token with Lemu (null removes it), `Lemu.trackPushOpened(data, action)` reports a tap and returns the link to open, `Lemu.isLemuPush(data)`. The engine is `LemuPush` in `lemu-core`.
+
 ## 1.1.0
 
 - Campaign context keeps `lmclid`, the click id Lemu adds to message links, so a visit from a WhatsApp, SMS or email link is tied to the person it was sent to.

@@ -1,0 +1,16 @@
+{
+  "name": "@lemuai/push",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Lemu web push: the page helper (push.js, loaded by lemu.js on demand) and the service worker (lemu-sw.js).",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsup && node scripts/copy.mjs",
+    "test": "vitest run",
+    "lint": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}

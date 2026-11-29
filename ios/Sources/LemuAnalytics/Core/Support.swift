@@ -75,6 +75,7 @@ enum StoreKey {
     static let consent = "lemu.consent"
     static let appVersion = "lemu.appVersion"
     static let appBuild = "lemu.appBuild"
+    static let pushToken = "lemu.pushToken"
 }
 
 // MARK: - Logging

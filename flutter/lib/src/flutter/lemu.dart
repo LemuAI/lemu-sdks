@@ -174,6 +174,25 @@ class Lemu with WidgetsBindingObserver {
   void trackDeepLink(Uri uri, {String? referrer}) =>
       _core?.trackDeepLink(uri, referrer: referrer);
 
+  /// Pass the Firebase Cloud Messaging token (`FirebaseMessaging.instance.getToken()`
+  /// and `onTokenRefresh`) so Lemu can send this device push notifications.
+  /// Pass null when the user turns notifications off.
+  Future<void> setPushToken(String? token) =>
+      _core?.setPushToken(token, platform: _pushPlatform()) ??
+      Future<void>.value();
+
+  /// Whether a notification's data (`RemoteMessage.data`) came from Lemu.
+  bool isLemuPush(Map<String, Object?>? data) => LemuCore.isLemuPush(data);
+
+  /// Call when the user taps a notification Lemu sent, with its data and the
+  /// button's action id (null for the notification itself). Reports the tap
+  /// and returns the link to open, or null for other notifications.
+  String? trackPushOpened(Map<String, Object?> data, {String? action}) =>
+      _core?.trackPushOpened(data, action: action);
+
+  static String _pushPlatform() =>
+      defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final core = _core;

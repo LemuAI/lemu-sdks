@@ -47,6 +47,8 @@ object Lemu {
     private const val EXTRA_REFERRER_NAME = "android.intent.extra.REFERRER_NAME"
 
     @Volatile private var client: LemuClient? = null
+
+    @Volatile private var push: com.lemuai.analytics.core.LemuPush? = null
     private var warnedNotSetUp = false
 
     /**
@@ -112,6 +114,14 @@ object Lemu {
                         installReferrerSource = referrer,
                     )
                 client = c
+                push =
+                    com.lemuai.analytics.core.LemuPush(
+                        client = c,
+                        storage = storage,
+                        platform = "android",
+                        contextProvider = androidContext::current,
+                        logger = AndroidLogger,
+                    )
                 if (options.debug) Log.d(TAG, "setup: ${androidContext.userAgent}, anonymousId ${c.anonymousId}")
                 c.applicationLaunched(androidContext.appVersion, androidContext.appBuild)
                 if (app is Application) {
@@ -180,6 +190,37 @@ object Lemu {
         it.purchase(value, currency, orderId, contents, contentIds, numItems, properties)
         experiences.onTrack(LemuEvent.PURCHASE, properties)
     }
+
+    /**
+     * Pass the Firebase Cloud Messaging token (`FirebaseMessaging.getInstance().token`, and again
+     * from `FirebaseMessagingService.onNewToken`) so Lemu can send this device push notifications.
+     * Pass null when the user turns notifications off.
+     */
+    @JvmStatic
+    fun setPushToken(token: String?) {
+        withClient { push?.setToken(token) }
+    }
+
+    /** Whether a notification's data (`RemoteMessage.data` or the tap intent's extras) came from Lemu. */
+    @JvmStatic
+    fun isLemuPush(data: Map<String, String?>?): Boolean = com.lemuai.analytics.core.LemuPush.isLemuPush(data)
+
+    /**
+     * Call when the user taps a notification Lemu sent, with its data and the button's action id
+     * (null for the notification itself). Reports the tap and returns the link to open, or null
+     * for other notifications.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun trackPushOpened(
+        data: Map<String, String?>,
+        action: String? = null,
+    ): String? =
+        try {
+            push?.opened(data, action)
+        } catch (_: Throwable) {
+            null
+        }
 
     /** Call on logout: a new anonymous id, and the user id is cleared. */
     @JvmStatic

@@ -212,6 +212,37 @@ public final class Lemu: NSObject {
         withClient("trackDeepLink") { $0.trackDeepLink(url, referrer: referrer) }
     }
 
+    // MARK: Push notifications
+
+    /// Pass the Firebase Cloud Messaging registration token
+    /// (`Messaging.messaging().token` or `messaging(_:didReceiveRegistrationToken:)`)
+    /// so Lemu can send this device push notifications. Call it again when
+    /// Firebase gives a new token; pass nil when the user turns notifications off.
+    @objc(setPushToken:)
+    public static func setPushToken(_ token: String?) {
+        withClient("setPushToken") { $0.setPushToken(token) }
+    }
+
+    /// Whether a notification's data came from Lemu.
+    @objc public static func isLemuPush(_ userInfo: [AnyHashable: Any]) -> Bool {
+        return (userInfo["lemu"] as? String) == "1"
+    }
+
+    /// Call when the user taps a notification (`userNotificationCenter(_:didReceive:)`)
+    /// with its `userInfo` and the action identifier for a button. Reports the
+    /// tap to Lemu and returns the link to open, or nil for other notifications.
+    @discardableResult
+    @objc(trackPushOpened:action:)
+    public static func trackPushOpened(_ userInfo: [AnyHashable: Any], action: String? = nil) -> URL? {
+        var data: [String: String] = [:]
+        for (key, value) in userInfo {
+            if let key = key as? String, let value = value as? String { data[key] = value }
+        }
+        guard let current = currentClient else { return nil }
+        let tapped = action == nil || action == "com.apple.UNNotificationDefaultActionIdentifier" ? nil : action
+        return current.trackPushOpened(data, action: tapped)
+    }
+
     // MARK: Identity, delivery and privacy
 
     /// Call on logout: a new anonymous id, and the user id is cleared.

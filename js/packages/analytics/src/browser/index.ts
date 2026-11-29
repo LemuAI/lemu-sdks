@@ -127,6 +127,12 @@ export function browserContext(): Partial<Context> {
   const campaign = parseCampaign(loc.search);
   if (hasKeys(campaign)) lastCampaign = campaign;
   if (lastCampaign) ctx.campaign = lastCampaign;
+  // Meta's browser and click id cookies, when the brand runs Meta's pixel:
+  // they let server-side events (Conversions API) match the same browser.
+  const fbp = readCookie("_fbp");
+  const fbc = readCookie("_fbc");
+  if (fbp) ctx.fbp = fbp;
+  if (fbc) ctx.fbc = fbc;
   return ctx;
 }
 

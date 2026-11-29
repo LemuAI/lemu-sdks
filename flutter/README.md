@@ -340,6 +340,23 @@ Queued events are sent when the app goes to the background, with or without life
 If you add the SDK to an app that is already installed, existing users send `app_installed` once
 on their first launch with the SDK.
 
+## Push notifications
+
+Lemu sends app push through your Firebase project (Push → Setup in Lemu). With `firebase_messaging`:
+
+```dart
+final messaging = FirebaseMessaging.instance;
+Lemu.instance.setPushToken(await messaging.getToken());
+messaging.onTokenRefresh.listen(Lemu.instance.setPushToken);
+
+FirebaseMessaging.onMessageOpenedApp.listen((message) {
+  final link = Lemu.instance.trackPushOpened(message.data);
+  if (link != null) launchUrl(Uri.parse(link));
+});
+```
+
+Pass `null` to `setPushToken` when the user turns notifications off. Nothing is sent before consent or after `optOut()`.
+
 ## Consent and opt-out
 
 If you must ask before tracking (for example under GDPR or DPDP), set `requireConsent: true`.

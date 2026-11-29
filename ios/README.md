@@ -357,6 +357,29 @@ through the SDK (they appear in your event stream like other events), and form s
 on the server. With `requireConsent`, messages still show before consent, but their history
 is kept in memory only. After `optOut()` no messages show.
 
+## Push notifications
+
+Lemu sends app push through your Firebase project (Push → Setup in Lemu; add your APNs key in Firebase). Give the SDK the FCM token and report taps:
+
+```swift
+// MessagingDelegate
+func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
+    Lemu.setPushToken(fcmToken)
+}
+
+// UNUserNotificationCenterDelegate
+func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                            withCompletionHandler completionHandler: @escaping () -> Void) {
+    let info = response.notification.request.content.userInfo
+    if Lemu.isLemuPush(info), let url = Lemu.trackPushOpened(info, action: response.actionIdentifier) {
+        UIApplication.shared.open(url)
+    }
+    completionHandler()
+}
+```
+
+Pass `nil` to `setPushToken` when the user turns notifications off. Nothing is sent before consent (`requireConsent`) or after `optOut()`. To show the notification's image, add a notification service extension that downloads `image` from the data.
+
 ## App lifecycle events
 
 Sent automatically unless you set `trackLifecycle: false`:

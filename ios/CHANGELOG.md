@@ -3,6 +3,10 @@
 All notable changes to the Lemu iOS SDK (`LemuAnalytics`). Releases are tagged
 `ios-v<version>` (CocoaPods) and `<version>` (Swift Package Manager).
 
+## 1.2.0
+
+- Push notifications: `Lemu.setPushToken(_:)` saves the Firebase Cloud Messaging token with Lemu (nil removes it), `Lemu.trackPushOpened(_:action:)` reports a tap and returns the link to open, `Lemu.isLemuPush(_:)`.
+
 ## 1.1.0
 
 The first release on CocoaPods and Swift Package Manager; it includes everything listed under 1.0.0.

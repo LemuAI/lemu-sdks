@@ -266,6 +266,24 @@ Lemu.optOut() // stops everything, clears queued events, remembered across launc
 Lemu.optIn()  // turns it back on
 ```
 
+## Push notifications
+
+Lemu sends app push through your Firebase project (Push → Setup in Lemu). Give the SDK the FCM token and report taps:
+
+```kotlin
+class AppMessagingService : FirebaseMessagingService() {
+    override fun onNewToken(token: String) = Lemu.setPushToken(token)
+}
+
+// In the activity the notification opens (its intent extras hold the data):
+val data = intent.extras?.keySet()?.associateWith { intent.extras?.getString(it) }.orEmpty()
+if (Lemu.isLemuPush(data)) {
+    Lemu.trackPushOpened(data)?.let { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
+}
+```
+
+Lemu sends a notification message, so Android shows it while the app is in the background. Pass `null` to `setPushToken` when the user turns notifications off. Nothing is sent before consent or after `optOut()`.
+
 ## App lifecycle events
 
 Sent automatically unless you set `trackLifecycleEvents = false`:

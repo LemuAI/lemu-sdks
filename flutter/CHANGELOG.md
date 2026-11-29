@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- Push notifications: `Lemu.instance.setPushToken(token)` saves the Firebase Cloud Messaging token with Lemu (null removes it), `Lemu.instance.trackPushOpened(data, action: ...)` reports a tap and returns the link to open, `isLemuPush(data)`.
+
 ## 1.1.0
 
 - Campaign context keeps `lmclid`, the click id Lemu adds to message links, so a visit from a WhatsApp, SMS or email link is tied to the person it was sent to.
