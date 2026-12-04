@@ -102,7 +102,15 @@ function onPush(event: any): void {
   if (data.actions && data.actions.length) {
     options.actions = data.actions.map((a) => ({ action: a.action, title: a.title }));
   }
-  event.waitUntil(Promise.all([self.registration.showNotification(data.title, options), report(data, "shown")]));
+  // Report "shown" only once the browser has put it up: when the browser
+  // refuses (permission taken back), Lemu keeps the message at "sent".
+  // Banners the operating system hides can't be seen from here.
+  event.waitUntil(
+    self.registration.showNotification(data.title, options).then(
+      () => report(data, "shown"),
+      () => undefined,
+    ),
+  );
 }
 
 function onClick(event: any): void {
