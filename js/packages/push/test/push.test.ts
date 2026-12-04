@@ -67,6 +67,26 @@ describe("service worker", () => {
     expect(JSON.parse(init.body)).toMatchObject({ mid: 42, sig: message.sig, event: "shown" });
   });
 
+  it("reports shown only after the notification is up", async () => {
+    let display: () => void = () => undefined;
+    worker.registration.showNotification = vi.fn(() => new Promise<void>((resolve) => (display = resolve)));
+    const waits: Promise<unknown>[] = [];
+    sw.onPush({ data: { json: () => message }, waitUntil: (p: Promise<unknown>) => waits.push(p) });
+    await Promise.resolve();
+    expect(worker.fetch).not.toHaveBeenCalled();
+    display();
+    await Promise.all(waits);
+    expect(worker.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not report shown when the browser refuses to show it", async () => {
+    worker.registration.showNotification = vi.fn(() => Promise.reject(new TypeError("No permission")));
+    const waits: Promise<unknown>[] = [];
+    sw.onPush({ data: { json: () => message }, waitUntil: (p: Promise<unknown>) => waits.push(p) });
+    await Promise.all(waits);
+    expect(worker.fetch).not.toHaveBeenCalled();
+  });
+
   it("leaves other pushes alone", () => {
     const waitUntil = vi.fn();
     sw.onPush({ data: { json: () => ({ title: "Not ours" }) }, waitUntil });
